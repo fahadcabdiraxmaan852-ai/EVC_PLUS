@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EVCPlus Simulation</title>
+    <style>
+        /* CSS oo dhammaystiran */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: #1e1e24;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #ffffff;
+            padding: 20px;
+        }
+
+        /* Taleefanka Mockup-ka ah */
+        .phone-container {
+            width: 360px;
+            height: 740px;
+            background-color: #000000;
+            border: 12px solid #2d2d30;
+            border-radius: 36px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Taleefanka afkiisa sare (Notch) */
+        .phone-notch {
+            width: 150px;
+            height: 20px;
+            background-color: #2d2d30;
+            margin: 0 auto;
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+            z-index: 10;
+        }
+
+        /* Shaashadda dhexda */
+        .phone-screen {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: linear-gradient(to bottom, #111, #1a1a1a);
+        }
+
+        /* Header-ka kor ku yaal */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 15px;
+        }
+
+        /* USSD Popup-ka oo la mid ah kan taleefanka */
+        .ussd-dialog {
+            background-color: #ffffff;
+            color: #000000;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 13px;
+            line-height: 1.5;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            display: none; /* Waxaa lagu maamulayaa JS */
+            flex-direction: column;
+        }
+
+        .ussd-dialog.active {
+            display: flex;
+        }
+
+        .ussd-title {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 4px;
+        }
+
+        .ussd-body {
+            white-space: pre-line;
+            margin-bottom: 12px;
+            color: #222;
+        }
+
+        .ussd-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .ussd-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .ussd-btn {
+            background: none;
+            border: none;
+            color: #0076ff;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 6px 12px;
+        }
+
+        .ussd-btn:hover {
+            opacity: 0.8;
+        }
+
+        /* Qaybta Keypad-ka hoose */
+        .phone-keyboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 15px 10px;
+            background-color: #111;
+            border-top: 1px solid #222;
+        }
+
+        .key-btn {
+            height: 55px;
+            border-radius: 50%;
+            background-color: #222;
+            border: none;
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .key-btn:active {
+            background-color: #444;
+        }
+
+        .key-btn span {
+            font-size: 9px;
+            color: #888;
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        /* Badhanka wicitaanka (Call) */
+        .call-btn {
+            grid-column: 2;
+            background-color: #28a745;
+            color: white;
+            border-radius: 50%;
+            height: 55px;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .call-btn:active {
+            background-color: #218838;
+        }
+
+        /* Qaybta wax laga qoro ee dusha sare (Screen display ka hadalka ah) */
+        .screen-display {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+        }
+
+        .input-preview {
+            font-size: 32px;
+            color: #fff;
+            margin-bottom: 20px;
+            min-height: 40px;
+            text-align: center;
+        }
+
+        .network-label {
+            color: #28a745;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-container">
+        <!-- Notch -->
+        <div class="phone-notch"></div>
+
+        <div class="phone-screen">
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <span>Hormuud</span>
+                <span>4G 🔋 98%</span>
+            </div>
+
+            <!-- Qaybta preview-ga marka wax la garaacayo -->
+            <div class="screen-display" id="screenDisplay">
+                <div class="input-preview" id="dialPreview"></div>
+                <div class="network-label" id="statusMessage">Geli *770# si aad u bilowdo</div>
+            </div>
+
+            <!-- USSD Dialog Box (Active popups) -->
+            <div class="ussd-dialog" id="ussdBox">
+                <div class="ussd-title" id="boxTitle">EVCPlus</div>
+                <div class="ussd-body" id="boxBody">Fadlan geli PIN-kaaga (Enter PIN)</div>
+                <input type="text" class="ussd-input" id="boxInput" autocomplete="off">
+                <div class="ussd-buttons">
+                    <button class="ussd-btn" id="btnCancel" onclick="handleCancel()">Cancel</button>
+                    <button class="ussd-btn" id="btnSend" onclick="handleSend()">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Keypad-ka Taleefanka -->
+        <div class="phone-keyboard">
+            <button class="key-btn" onclick="pressKey('1')">1<span>. @</span></button>
+            <button class="key-btn" onclick="pressKey('2')">2<span>ABC</span></button>
+            <button class="key-btn" onclick="pressKey('3')">3<span>DEF</span></button>
+            
+            <button class="key-btn" onclick="pressKey('4')">4<span>GHI</span></button>
+            <button class="key-btn" onclick="pressKey('5')">5<span>JKL</span></button>
+            <button class="key-btn" onclick="pressKey('6')">6<span>MNO</span></button>
+            
+            <button class="key-btn" onclick="pressKey('7')">7<span>PQRS</span></button>
+            <button class="key-btn" onclick="pressKey('8')">8<span>TUV</span></button>
+            <button class="key-btn" onclick="pressKey('9')">9<span>WXYZ</span></button>
+            
+            <button class="key-btn" onclick="pressKey('*')">*</button>
+            <button class="key-btn" onclick="pressKey('0')">0<span>+</span></button>
+            <button class="key-btn" onclick="pressKey('#')">#</button>
+            
+            <button class="key-btn" style="background-color: #3a1111; color: #ff5252;" onclick="clearDial()">⌫</button>
+            <button class="call-btn" onclick="dialCode()">📞</button>
+            <button class="key-btn" style="background-color: #333;" onclick="closeAll()">✕</button>
+        </div>
+    </div>
+
+    <script>
+        // JS simulation logic
+        let dialString = "";
+        let currentStep = "DIAL"; 
+        const PIN_SAX_AH = "2567";
+        let haraaga = 100.00;
+        let transferMobile = "";
+        let transferAmount = "";
+
+        const dialPreview = document.getElementById("dialPreview");
+        const statusMessage = document.getElementById("statusMessage");
+        const screenDisplay = document.getElementById("screenDisplay");
+        const ussdBox = document.getElementById("ussdBox");
+        const boxTitle = document.getElementById("boxTitle");
+        const boxBody = document.getElementById("boxBody");
+        const boxInput = document.getElementById("boxInput");
+
+        // Garaacista badhamada hoose
+        function pressKey(num) {
+            if (currentStep === "DIAL") {
+                dialString += num;
+                dialPreview.innerText = dialString;
+            } else {
+                // Haddii popup uu furan yahay, ku qor keyboard-ka gudaha dialog-ga
+                boxInput.value += num;
+            }
+        }
+
+        function clearDial() {
+            if (currentStep === "DIAL") {
+                dialString = dialString.slice(0, -1);
+                dialPreview.innerText = dialString;
+            } else {
+                boxInput.value = boxInput.value.slice(0, -1);
+            }
+        }
+
+        function closeAll() {
+            dialString = "";
+            dialPreview.innerText = "";
+            currentStep = "DIAL";
+            ussdBox.classList.remove("active");
+            screenDisplay.style.display = "flex";
+            statusMessage.innerText = "Geli *770# si aad u bilowdo";
+            boxInput.value = "";
+        }
+
+        // Marka la riixo batoonka cagaaran ee wicitaanka
+        function dialCode() {
+            if (dialString === "*770#") {
+                screenDisplay.style.display = "none";
+                ussdBox.classList.add("active");
+                showDeveloperInfo();
+            } else {
+                statusMessage.innerText = "Connection problem or invalid MMI code.";
+                dialString = "";
+                dialPreview.innerText = "";
+            }
+        }
+
+        // Shaashadda Developer Info (La mid ah shaashaddii 2aad ee Java)
+        function showDeveloperInfo() {
+            currentStep = "DEV_INFO";
+            boxTitle.innerText = "DEVELOPER INFORMATION";
+            boxBody.innerText = "NAME: FUAD ABDIRAHMAN OMAR\nID: C6240226\n\nProcessing system initialization...";
+            boxInput.style.display = "none"; // Qari input-ka
+            document.getElementById("btnCancel").innerText = "Exit";
+            document.getElementById("btnSend").innerText = "Next";
+        }
+
+        // Kadib marka "Next" la riixo -> Shaashadda PIN-ka
+        function showPinScreen() {
+            currentStep = "ENTER_PIN";
+            boxTitle.innerText = "-EVCPLUS-";
+            boxBody.innerText = "Fadlan geli PIN-kaaga (Enter PIN)";
+            boxInput.style.display = "block";
+            boxInput.type = "password";
+            boxInput.value = "";
+            document.getElementById("btnCancel").innerText = "[C] Cancel";
+            document.getElementById("btnSend").innerText = "[S] Send";
+        }
+
+        // Shaashadda Main Menu-ga
+        function showMainMenu() {
+            currentStep = "MAIN_MENU";
+            boxTitle.innerText = "EVCPlus";
+            boxBody.innerText = "1. Itus Haraaga\n2. Kaarka hadalka\n3. Bixi Biil\n4. U wareeji EVCPlus\n5. Warbixin Kooban\n6. Salaam Bank\n7. Maareynta\n8. TAAJ\n9. Bill Payment";
+            boxInput.type = "text";
+            boxInput.value = "";
+        }
+
+        // Marka badhanka Send la riixo
+        function handleSend() {
+            let val = boxInput.value.trim();
+
+            if (currentStep === "DEV_INFO") {
+                showPinScreen();
+                return;
+            }
+
+            if (currentStep === "ENTER_PIN") {
+                if (val === PIN_SAX_AH) {
+                    showMainMenu();
+                } else {
+                    alert("<-EVCPlus-> PIN-kaaga waa khaldan yahay!");
+                    closeAll();
+                }
+                return;
+            }
+
+            if (currentStep === "MAIN_MENU") {
+                if (val === "1") {
+                    showBalance();
+                } else if (val === "2") {
+                    showSubMenu("Kaarka hadalka", "1. Ku Shubo Airtime\n2. Ugu Shub Airtime\n3. MIFI Packages\n4. Ku shubo Internet\n5. Ugu shub qof kale (MMT)");
+                } else if (val === "3") {
+                    showSubMenu("Bixi Biil", "1. Post Paid\n2. Ku libso");
+                } else if (val === "4") {
+                    askMobileNumber();
+                } else if (val === "5") {
+                    showSubMenu("Warbixin Kooban", "1. Last Action\n2. Wareejintii u dambeysay\n3. Iibsashadii u dambeysay\n4. Last 3 Actions\n5. Email Me My Activity");
+                } else if (val === "6") {
+                    showSubMenu("Salaam Bank", "1. Itus Haraaga\n2. Lacag dhigasho\n3. Lacag qaadasho\n4. Ka Wareeji EVCPlus\n5. Ka Wareeji Account-kaga\n6. Hubi wareejin account\n7. Maareynta Bankiga\n8. Kala Bax");
+                } else if (val === "7") {
+                    showSubMenu("Maareynta", "1. Bedel lambarka sirta ah\n2. Bedel Luqadda\n3. Wargelin Mobile Lumay\n4. Lacag Xirasho\n5. U celi lacag qaldantay");
+                } else if (val === "8") {
+                    showSubMenu("TAAJ", "1. Gudaha\n2. Dibadda\n3. Ogoow Khidmada\n4. Macluumadka xawaaladda\n5. Jooji Xawaaladda\n6. Fur Xawaaladda");
+                } else if (val === "9") {
+                    showSubMenu("Bill Payment", "1. Itus Haraaga Bill ka\n2. Wada bixi Bill-ka\n3. Qayb ka bixi Bill-ka");
+                } else {
+                    alert("Doorasho khaldan!");
+                    showMainMenu();
+                }
+                return;
+            }
+
+            // Processing Sub-Menus
+            if (currentStep === "SUB_MENU") {
+                alert("Processing option: " + val);
+                closeAll();
+                return;
+            }
+
+            // Transfer Money Step 1
+            if (currentStep === "ASK_MOBILE") {
+                if(val === "" || val.toLowerCase() === 'c') { closeAll(); return;}
+                transferMobile = val;
+                askAmount();
+                return;
+            }
+
+            // Transfer Money Step 2
+            if (currentStep === "ASK_AMOUNT") {
+                if(val === "" || val.toLowerCase() === 'c') { closeAll(); return;}
+                transferAmount = val;
+                alert("Waxaad $" + transferAmount + " u wareejisay nambarka: " + transferMobile);
+                closeAll();
+                return;
+            }
+
+            if (currentStep === "SHOW_BALANCE") {
+                closeAll();
+            }
+        }
+
+        // Qaybta Itus Haraaga
+        function showBalance() {
+            currentStep = "SHOW_BALANCE";
+            boxTitle.innerText = "-EVCPlus-";
+            boxBody.innerText = "Haraagaagu waa $" + haraaga.toFixed(2);
+            boxInput.style.display = "none";
+            document.getElementById("btnCancel").style.display = "none";
+            document.getElementById("btnSend").innerText = "[O] OK";
+        }
+
+        // Submenus-ka kale oo dhan
+        function showSubMenu(title, options) {
+            currentStep = "SUB_MENU";
+            boxTitle.innerText = title;
+            boxBody.innerText = options;
+            boxInput.value = "";
+        }
+
+        // Lacag wareejinta: Mobile
+        function askMobileNumber() {
+            currentStep = "ASK_MOBILE";
+            boxTitle.innerText = "EVCPlus";
+            boxBody.innerText = "Fadlan Geli Mobile-ka";
+            boxInput.value = "";
+        }
+
+        // Lacag wareejinta: Lacagta
+        function askAmount() {
+            currentStep = "ASK_AMOUNT";
+            boxTitle.innerText = "EVCPlus";
+            boxBody.innerText = "Fadlan Geli Lacagta ($)";
+            boxInput.value = "";
+        }
+
+        // Cancel Button-ka
+        function handleCancel() {
+            closeAll();
+        }
+    </script>
+</body>
+</html>
